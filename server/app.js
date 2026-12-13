@@ -39,11 +39,21 @@ function createApp({ db, jwtSecret, secureCookie = false, rateLimit = true, trus
   /* ---- Front ends: student app at /app, clinic console at /admin ---- */
   const root = path.join(__dirname, "..");
   const noCache = (res) => res.set("Cache-Control", "no-cache");
-  app.use("/admin", express.static(path.join(root, "admin"), { setHeaders: noCache }));
+  // HIDE_ADMIN=true hides the clinic console and the chooser page: /admin and /portal answer 404.
+  // ADMIN_PATH=some-long-secret (letters, digits, - or _, at least 8) also hides them, then serves the console only at /some-long-secret/.
+  // This only hides the pages. The staff API stays protected by sign-in and role checks, so keep strong admin passwords.
+  const adminPath = /^[A-Za-z0-9_-]{8,64}$/.test(process.env.ADMIN_PATH || "") ? process.env.ADMIN_PATH : "";
+  const hideAdmin = process.env.HIDE_ADMIN === "true" || adminPath !== "";
+  if (hideAdmin) {
+    if (adminPath) app.use("/" + adminPath, express.static(path.join(root, "admin"), { setHeaders: noCache }));
+    app.use(["/admin", "/portal"], (req, res) => res.status(404).type("text/plain").send("Not found."));
+  } else {
+    app.use("/admin", express.static(path.join(root, "admin"), { setHeaders: noCache }));
+  }
   app.use("/app", express.static(path.join(root, "mobile"), { setHeaders: noCache }));
   // The home address opens the student app directly. The old chooser page (student app or clinic console) is still at /portal.
   app.get("/", (req, res) => res.redirect("/app/"));
-  app.get("/portal", (req, res) => res.sendFile(path.join(__dirname, "landing.html")));
+  if (!hideAdmin) app.get("/portal", (req, res) => res.sendFile(path.join(__dirname, "landing.html")));
 
   /* ---- Errors: clear messages, never a stack trace ---- */
   // eslint-disable-next-line no-unused-vars
