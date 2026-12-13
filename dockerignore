@@ -1,0 +1,11 @@
+node_modules
+.git
+.gitignore
+.env
+data
+tests
+flutter_app
+*.log
+README.md
+Dockerfile
+.dockerignore
