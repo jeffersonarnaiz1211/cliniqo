@@ -41,7 +41,9 @@ function createApp({ db, jwtSecret, secureCookie = false, rateLimit = true, trus
   const noCache = (res) => res.set("Cache-Control", "no-cache");
   app.use("/admin", express.static(path.join(root, "admin"), { setHeaders: noCache }));
   app.use("/app", express.static(path.join(root, "mobile"), { setHeaders: noCache }));
-  app.get("/", (req, res) => res.sendFile(path.join(__dirname, "landing.html")));
+  // The home address opens the student app directly. The old chooser page (student app or clinic console) is still at /portal.
+  app.get("/", (req, res) => res.redirect("/app/"));
+  app.get("/portal", (req, res) => res.sendFile(path.join(__dirname, "landing.html")));
 
   /* ---- Errors: clear messages, never a stack trace ---- */
   // eslint-disable-next-line no-unused-vars
